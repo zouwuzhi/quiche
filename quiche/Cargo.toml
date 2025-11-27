@@ -46,6 +46,9 @@ pkg-config-meta = []
 # implementation with one adapted from google/quiche.
 gcongestion = []
 
+# Brutal congestion control algorithm (Hysteria2 specific).
+brutal-cc = []
+
 # Equivalent to "--cfg fuzzing", but can also be checked in build.rs.
 fuzzing = []
 

@@ -109,6 +109,10 @@ pub struct Congestion {
     // BBRv2 state.
     bbr2_state: bbr2::State,
 
+    // Brutal state.
+    #[cfg(feature = "brutal-cc")]
+    pub(crate) brutal_state: brutal::State,
+
     pub(crate) congestion_window: usize,
 
     pub(crate) ssthresh: SsThresh,
@@ -183,7 +187,18 @@ impl Congestion {
             bbr_state: bbr::State::new(),
 
             bbr2_state: bbr2::State::new(),
+
+            #[cfg(feature = "brutal-cc")]
+            brutal_state: brutal::State::default(),
         };
+
+        // Initialize Brutal state if needed
+        #[cfg(feature = "brutal-cc")]
+        if matches!(recovery_config.cc_algorithm, crate::recovery::CongestionControlAlgorithm::Brutal) {
+            if let Some(target_bps) = recovery_config.brutal_target_bps {
+                cc.brutal_state = brutal::State::new(target_bps, recovery_config.max_send_udp_payload_size);
+            }
+        }
 
         (cc.cc_ops.on_init)(&mut cc);
 
@@ -354,6 +369,8 @@ impl From<CongestionControlAlgorithm> for &'static CongestionControlOps {
                 debug_panic!("legacy implementation, not gcongestion");
                 &bbr2::BBR2
             },
+            #[cfg(feature = "brutal-cc")]
+            CongestionControlAlgorithm::Brutal => &brutal::BRUTAL,
         }
     }
 }
@@ -417,6 +434,9 @@ pub(crate) mod pacer;
 mod prr;
 pub(crate) mod recovery;
 mod reno;
+
+#[cfg(feature = "brutal-cc")]
+mod brutal;
 
 #[cfg(test)]
 mod test_sender;

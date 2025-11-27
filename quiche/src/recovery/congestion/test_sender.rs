@@ -54,6 +54,32 @@ impl TestSender {
         cfg.set_cc_algorithm(algo);
         cfg.enable_hystart(hystart);
 
+        #[cfg(feature = "brutal-cc")]
+        if matches!(algo, CongestionControlAlgorithm::Brutal) {
+            // Set default target rate for testing (100 Mbps)
+            cfg.set_brutal_target_bps(100_000_000);
+        }
+
+        TestSender {
+            next_pkt: 0,
+            next_ack: 0,
+            bytes_in_flight: 0,
+            time: Instant::now(),
+            rtt_stats: RttStats::new(
+                DEFAULT_INITIAL_RTT,
+                Duration::from_micros(0),
+            ),
+            cc: Congestion::from_config(&RecoveryConfig::from_config(&cfg)),
+            sent_packets: VecDeque::new(),
+        }
+    }
+
+    #[cfg(feature = "brutal-cc")]
+    pub(crate) fn new_brutal(target_bps: u64) -> Self {
+        let mut cfg = crate::Config::new(crate::PROTOCOL_VERSION).unwrap();
+        cfg.set_cc_algorithm(CongestionControlAlgorithm::Brutal);
+        cfg.set_brutal_target_bps(target_bps);
+
         TestSender {
             next_pkt: 0,
             next_ack: 0,

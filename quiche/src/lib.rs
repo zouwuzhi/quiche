@@ -829,6 +829,9 @@ pub struct Config {
     /// Send rate limit in Mbps
     max_pacing_rate: Option<u64>,
 
+    #[cfg(feature = "brutal-cc")]
+    brutal_target_bps: Option<u64>,
+
     tx_cap_factor: f64,
 
     dgram_recv_max_queue_len: usize,
@@ -902,6 +905,9 @@ impl Config {
             hystart: true,
             pacing: true,
             max_pacing_rate: None,
+
+            #[cfg(feature = "brutal-cc")]
+            brutal_target_bps: None,
 
             tx_cap_factor: TX_CAP_FACTOR,
 
@@ -1295,6 +1301,28 @@ impl Config {
     /// The default value is `CongestionControlAlgorithm::CUBIC`.
     pub fn set_cc_algorithm(&mut self, algo: CongestionControlAlgorithm) {
         self.cc_algorithm = algo;
+    }
+
+    /// Sets the target rate for Brutal congestion control algorithm (bytes per second).
+    ///
+    /// This method only takes effect when the `brutal-cc` feature is enabled and
+    /// the congestion control algorithm is set to `Brutal`.
+    ///
+    /// ## Examples:
+    ///
+    /// ```
+    /// # #[cfg(feature = "brutal-cc")]
+    /// # {
+    /// let mut config = quiche::Config::new(quiche::PROTOCOL_VERSION)?;
+    /// config.set_cc_algorithm(quiche::CongestionControlAlgorithm::Brutal);
+    /// config.set_brutal_target_bps(100_000_000); // 100 Mbps
+    /// # }
+    /// # Ok::<(), quiche::Error>(())
+    /// ```
+    #[cfg(feature = "brutal-cc")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "brutal-cc")))]
+    pub fn set_brutal_target_bps(&mut self, bps: u64) {
+        self.brutal_target_bps = Some(bps);
     }
 
     /// Sets custom BBR settings.

@@ -107,6 +107,8 @@ pub struct RecoveryConfig {
     pub pacing: bool,
     pub max_pacing_rate: Option<u64>,
     pub initial_congestion_window_packets: usize,
+    #[cfg(feature = "brutal-cc")]
+    pub brutal_target_bps: Option<u64>,
 }
 
 impl RecoveryConfig {
@@ -122,6 +124,8 @@ impl RecoveryConfig {
             max_pacing_rate: config.max_pacing_rate,
             initial_congestion_window_packets: config
                 .initial_congestion_window_packets,
+            #[cfg(feature = "brutal-cc")]
+            brutal_target_bps: config.brutal_target_bps,
         }
     }
 }
@@ -335,6 +339,10 @@ pub enum CongestionControlAlgorithm {
     /// BBRv2 congestion control algorithm implementation from gcongestion
     /// branch. `bbr2_gcongestion` in a string form.
     Bbr2Gcongestion = 4,
+    /// Brutal congestion control algorithm. `brutal` in a string form.
+    /// Fixed rate sending with dynamic congestion window adjustment based on ACK rate.
+    #[cfg(feature = "brutal-cc")]
+    Brutal          = 5,
 }
 
 impl FromStr for CongestionControlAlgorithm {
@@ -353,6 +361,8 @@ impl FromStr for CongestionControlAlgorithm {
             #[cfg(feature = "gcongestion")]
             "bbr2" => Ok(CongestionControlAlgorithm::Bbr2Gcongestion),
             "bbr2_gcongestion" => Ok(CongestionControlAlgorithm::Bbr2Gcongestion),
+            #[cfg(feature = "brutal-cc")]
+            "brutal" => Ok(CongestionControlAlgorithm::Brutal),
             _ => Err(crate::Error::CongestionControl),
         }
     }
